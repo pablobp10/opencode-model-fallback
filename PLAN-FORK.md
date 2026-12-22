@@ -15,7 +15,7 @@ Base: clon de `VastFuture/opencode-model-fallback` (MIT) en esta carpeta.
 
 ## Qué añadir (priorizado)
 
-### P0 - Política por clase de error
+### P0 - Política por clase de error (implementado)
 
 Mapa configurable:
 
@@ -23,7 +23,7 @@ Mapa configurable:
 "errorPolicy": {
   "network": "retry_same",
   "client4xx": "retry_same",
-  "server5xx": "retry_same",
+  "server5xx": "next_model",
   "rateLimit": "next_model",
   "quota": "next_model",
   "modelUnavailable": "next_model",
@@ -35,7 +35,7 @@ Valores: `retry_same`, `next_model`, `abort`.
 
 Implementación: clasificar en `error-classifier.ts` (clase + status + mensaje + `isRetryable` del SDK si viene), y decidir en `event-handler.ts` / `auto-retry.ts`. Conserva el comportamiento actual como default.
 
-### P0 - Respetar `Retry-After`
+### P0 - Respetar `Retry-After` (implementado)
 
 Si el proveedor envía `Retry-After` o `retry-after-ms`, el cooldown del modelo debe ser al menos ese valor (`fallback-state.ts`).
 

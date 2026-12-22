@@ -5,12 +5,13 @@ import {
 	extractStatusCode,
 	extractErrorName,
 	classifyErrorType,
-	isRetryableError,
 } from "./error-classifier"
+import { decideErrorAction } from "./error-policy"
 import {
 	createFallbackState,
 	prepareFallback,
 	planFallback,
+	setCooldownOverride,
 	snapshotFallbackState,
 	restoreFallbackState,
 } from "./fallback-state"
@@ -568,8 +569,9 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 				errorType: classifyErrorType(error),
 			})
 
-			const isRetryable = isRetryableError(error, config.retry_on_errors, config.retryable_error_patterns)
-			
+			const decision = decideErrorAction(error, config)
+			const isRetryable = decision.action === "next_model"
+
 			let state = sessionStates.get(sessionID)
 			const fallbackModels = getFallbackModelsForSession(
 				sessionID,
@@ -586,27 +588,16 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 			// Check if we're already in a fallback chain
 			const inFallbackChain = state && state.currentModel !== state.originalModel
 			
-			if (!isRetryable && !inFallbackChain) {
-				logInfo("Error not retryable and not in fallback chain, skipping", {
+			if (decision.action !== "next_model") {
+				logInfo("Error policy keeps the current model", {
 					sessionID,
-					retryable: false,
-					inFallbackChain: false,
-					statusCode: extractStatusCode(error, config.retry_on_errors),
+					action: decision.action,
+					errorClass: decision.errorClass,
+					inFallbackChain,
+					statusCode: decision.statusCode,
 					errorName: extractErrorName(error),
-					errorType: classifyErrorType(error),
 				})
 				return
-			}
-			
-			if (!isRetryable && inFallbackChain) {
-				logInfo("Non-retryable error but in fallback chain, continuing to next fallback", {
-					sessionID,
-					retryable: false,
-					inFallbackChain: true,
-					currentModel: state?.currentModel,
-					originalModel: state?.originalModel,
-					errorName: extractErrorName(error),
-				})
 			}
 
 			if (!state) {
@@ -659,6 +650,7 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 				sessionLastAccess.set(sessionID, Date.now())
 			}
 
+			setCooldownOverride(state, state.currentModel, decision.retryAfterSeconds)
 			const plan = planFallback(sessionID, state, fallbackModels, config)
 
 			if (plan.success) {

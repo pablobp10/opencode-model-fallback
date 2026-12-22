@@ -5,6 +5,7 @@ export interface FallbackStateSnapshot {
 	currentModel: string
 	fallbackIndex: number
 	failedModels: Map<string, number>
+	cooldownOverrides?: Map<string, number>
 	attemptCount: number
 	pendingFallbackModel?: string
 }
@@ -14,6 +15,7 @@ export function snapshotFallbackState(state: FallbackState): FallbackStateSnapsh
 		currentModel: state.currentModel,
 		fallbackIndex: state.fallbackIndex,
 		failedModels: new Map(state.failedModels),
+		cooldownOverrides: new Map(state.cooldownOverrides ?? []),
 		attemptCount: state.attemptCount,
 		pendingFallbackModel: state.pendingFallbackModel,
 	}
@@ -26,8 +28,23 @@ export function restoreFallbackState(
 	state.currentModel = snapshot.currentModel
 	state.fallbackIndex = snapshot.fallbackIndex
 	state.failedModels = new Map(snapshot.failedModels)
+	state.cooldownOverrides = new Map(snapshot.cooldownOverrides ?? [])
 	state.attemptCount = snapshot.attemptCount
 	state.pendingFallbackModel = snapshot.pendingFallbackModel
+}
+
+/** Fija el cooldown de un modelo para el próximo fallo (p. ej. desde `Retry-After`). */
+export function setCooldownOverride(
+	state: FallbackState,
+	model: string,
+	seconds: number | undefined
+): void {
+	if (!state.cooldownOverrides) state.cooldownOverrides = new Map()
+	if (seconds !== undefined && seconds > 0) {
+		state.cooldownOverrides.set(model, seconds)
+	} else {
+		state.cooldownOverrides.delete(model)
+	}
 }
 
 export function createFallbackState(originalModel: string): FallbackState {
@@ -36,6 +53,7 @@ export function createFallbackState(originalModel: string): FallbackState {
 		currentModel: originalModel,
 		fallbackIndex: -1,
 		failedModels: new Map<string, number>(),
+		cooldownOverrides: new Map<string, number>(),
 		attemptCount: 0,
 		pendingFallbackModel: undefined,
 	}
@@ -48,7 +66,8 @@ export function isModelInCooldown(
 ): boolean {
 	const failedAt = state.failedModels.get(model)
 	if (failedAt === undefined) return false
-	const cooldownMs = cooldownSeconds * 1000
+	const effectiveSeconds = state.cooldownOverrides?.get(model) ?? cooldownSeconds
+	const cooldownMs = effectiveSeconds * 1000
 	return Date.now() - failedAt < cooldownMs
 }
 

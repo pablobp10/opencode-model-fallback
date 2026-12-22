@@ -1,10 +1,23 @@
-import type { FallbackPluginConfig } from "./types"
+import type { ErrorPolicy, FallbackPluginConfig } from "./types"
 
 export const PLUGIN_NAME = "opencode-fallback"
 export const RECONNECT_AGENT = "reconnect"
 
+/** Red y 4xx mantienen el modelo; 5xx, cuota, rate limit, modelo y auth pasan al siguiente. */
+export const DEFAULT_ERROR_POLICY: ErrorPolicy = {
+	network: "retry_same",
+	client: "retry_same",
+	server: "next_model",
+	rateLimit: "next_model",
+	quota: "next_model",
+	modelUnavailable: "next_model",
+	auth: "next_model",
+	unknown: "retry_same",
+}
+
 export const DEFAULT_CONFIG: Required<FallbackPluginConfig> = {
 	enabled: true,
+	errorPolicy: DEFAULT_ERROR_POLICY,
 	retry_on_errors: [401, 402, 429, 500, 502, 503, 504],
 	retryable_error_patterns: [],
 	max_fallback_attempts: 10,

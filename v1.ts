@@ -66,6 +66,10 @@ export function createFallbackRuntime(
 				configOverrides?.enabled ??
 				fileConfig.enabled ??
 				DEFAULT_CONFIG.enabled,
+			errorPolicy:
+				configOverrides?.errorPolicy ??
+				fileConfig.errorPolicy ??
+				DEFAULT_CONFIG.errorPolicy,
 			retry_on_errors:
 				configOverrides?.retry_on_errors ??
 				fileConfig.retry_on_errors ??

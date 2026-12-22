@@ -1,5 +1,22 @@
+export type ErrorClass =
+	| "network"
+	| "client"
+	| "server"
+	| "rateLimit"
+	| "quota"
+	| "modelUnavailable"
+	| "auth"
+	| "unknown"
+
+export type ErrorAction = "retry_same" | "next_model" | "abort"
+
+export type ErrorPolicy = Record<ErrorClass, ErrorAction>
+
 export interface FallbackPluginConfig {
 	enabled?: boolean
+	/** Qué hacer con cada clase de error. Default: red/4xx/5xx mantienen el
+	 *  modelo; rate limit, cuota, modelo no disponible y auth pasan al siguiente. */
+	errorPolicy?: Partial<ErrorPolicy>
 	retry_on_errors?: number[]
 	/** Additional regex patterns (strings) that mark an error as retryable.
 	 *  These supplement the built-in patterns. Each string is compiled as
@@ -23,6 +40,8 @@ export interface FallbackState {
 	currentModel: string
 	fallbackIndex: number
 	failedModels: Map<string, number>
+	/** Cooldown específico por modelo (p. ej. `Retry-After`), en segundos. */
+	cooldownOverrides?: Map<string, number>
 	attemptCount: number
 	pendingFallbackModel?: string
 }

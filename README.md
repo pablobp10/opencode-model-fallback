@@ -145,10 +145,23 @@ Create `.opencode/opencode-fallback.jsonc` in your project (or `~/.config/openco
   "timeout_seconds": 30,
   // Show toast when switching models. Default: true
   "notify_on_fallback": true,
+  // Qué hacer con cada clase de error. Default mostrado.
+  "errorPolicy": {
+    "network": "retry_same",
+    "client": "retry_same",
+    "server": "next_model",
+    "rateLimit": "next_model",
+    "quota": "next_model",
+    "modelUnavailable": "next_model",
+    "auth": "next_model",
+    "unknown": "retry_same"
+  },
   // Global chain for agents without their own fallback_models
   "fallback_models": ["openai/gpt-5.4", "google/gemini-2.5-pro"]
 }
 ```
+
+`errorPolicy` acepta `retry_same` (mantiene el modelo y deja que OpenCode reintente), `next_model` (pasa al siguiente de la cadena) o `abort` (corta el fallback). Si el proveedor envía `Retry-After` o `retry-after-ms`, el cooldown de ese modelo se alarga al menos hasta ese valor.
 
 Config file locations (first match wins):
 
@@ -217,6 +230,8 @@ Primary model fails (rate limit / quota / timeout / server error)
 | Server error | HTTP 500, 502, 504 |
 | Model not found | "model not found", "model not supported", "model is not available" |
 | Missing API key | API key not configured for the provider |
+
+`Retry-After` / `retry-after-ms` del proveedor se respeta al calcular el cooldown del modelo que falló.
 
 ---
 

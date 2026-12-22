@@ -11,10 +11,12 @@ import {
 	extractErrorContentFromParts,
 	detectErrorInTextParts,
 } from "./error-classifier"
+import { decideErrorAction } from "./error-policy"
 import {
 	createFallbackState,
 	prepareFallback,
 	planFallback,
+	setCooldownOverride,
 	snapshotFallbackState,
 	restoreFallbackState,
 } from "./fallback-state"
@@ -531,24 +533,30 @@ export function createMessageUpdateHandler(deps: HookDeps, helpers: AutoRetryHel
 					return
 				}
 
-				const isRetryable = isRetryableError(error, config.retry_on_errors, config.retryable_error_patterns)
+				const decision = decideErrorAction(error, config)
 				const inFallbackChain = state && state.currentModel !== state.originalModel
-				
-				if (!isRetryable && !inFallbackChain) {
-					logError(
-						"message.updated error not retryable and not in fallback chain, skipping",
-						{
+
+				if (decision.action !== "next_model") {
+					// Compatibilidad con el comportamiento previo: un error no
+					// clasificado dentro de una cadena ya activa sigue avanzando.
+					const legacyAdvance =
+						decision.action === "retry_same" &&
+						decision.errorClass === "unknown" &&
+						inFallbackChain
+
+					if (!legacyAdvance) {
+						logInfo("message.updated error policy keeps the current model", {
 							sessionID,
-							statusCode: extractStatusCode(error, config.retry_on_errors),
+							action: decision.action,
+							errorClass: decision.errorClass,
+							inFallbackChain,
+							statusCode: decision.statusCode,
 							errorName: extractErrorName(error),
-							errorType: classifyErrorType(error),
-						}
-					)
-					return
-				}
-				
-				if (!isRetryable && inFallbackChain) {
-					logInfo("message.updated non-retryable error but in fallback chain, continuing", {
+						})
+						return
+					}
+
+					logInfo("message.updated unknown error in fallback chain, continuing", {
 						sessionID,
 						currentModel: state?.currentModel,
 						originalModel: state?.originalModel,
@@ -610,6 +618,7 @@ export function createMessageUpdateHandler(deps: HookDeps, helpers: AutoRetryHel
 					}
 				}
 
+				setCooldownOverride(state, state.currentModel, decision.retryAfterSeconds)
 				const plan = planFallback(
 					sessionID,
 					state,
