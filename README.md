@@ -149,6 +149,8 @@ Create `.opencode/opencode-fallback.jsonc` in your project (or `~/.config/openco
   "planner_path": "",
   // Si el turno fallido ya ejecutó herramientas: block | annotate | off
   "replay_guard": "block",
+  // Hasta dónde puede saltar el fallback: all | provider | model
+  "fallback_scope": "all",
   // Seconds to wait for first token before aborting. 0 = disabled. Default: 30
   "timeout_seconds": 30,
   // Show toast when switching models. Default: true
@@ -242,6 +244,8 @@ Primary model fails (rate limit / quota / timeout / server error)
 `Retry-After` / `retry-after-ms` del proveedor se respeta al calcular el cooldown del modelo que falló. El comando `/fallback-status` muestra modelo actual, intentos y cooldowns de la sesión.
 
 `replay_guard` evita duplicar efectos: si el turno que falló ya ejecutó herramientas, `block` no reenvía el prompt, `annotate` lo reenvía con una nota que lista las llamadas ya ejecutadas y `off` mantiene el comportamiento anterior.
+
+`fallback_scope` limita el salto entre modelos: `all` sin límite, `provider` solo dentro del mismo proveedor (útil para no mandar datos de un proyecto privado a la nube) y `model` no cambia de modelo nunca: el error se propaga.
 
 ---
 

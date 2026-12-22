@@ -103,6 +103,10 @@ export function createFallbackRuntime(
 				configOverrides?.replay_guard ??
 				fileConfig.replay_guard ??
 				DEFAULT_CONFIG.replay_guard,
+			fallback_scope:
+				configOverrides?.fallback_scope ??
+				fileConfig.fallback_scope ??
+				DEFAULT_CONFIG.fallback_scope,
 			timeout_seconds:
 				configOverrides?.timeout_seconds ??
 				fileConfig.timeout_seconds ??

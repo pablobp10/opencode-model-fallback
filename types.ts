@@ -35,6 +35,9 @@ export interface FallbackPluginConfig {
 	 *  `block` (defecto) no replaya, `annotate` añade una nota al prompt,
 	 *  `off` conserva el comportamiento anterior. */
 	replay_guard?: "off" | "block" | "annotate"
+	/** Hasta dónde puede saltar el fallback:
+	 *  `all` (defecto), `provider` (mismo proveedor) o `model` (sin cambiar). */
+	fallback_scope?: "all" | "provider" | "model"
 	/** Time-to-first-token timeout in seconds.  If the fallback model does not
 	 *  produce its first token within this window, it is aborted and the next
 	 *  fallback is tried.  Once streaming begins the timeout is cancelled.

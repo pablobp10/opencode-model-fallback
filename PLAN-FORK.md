@@ -74,6 +74,10 @@ Auditar `chat-message-handler.ts`: ya hay lógica de recuperación al modelo ori
 
 Es una solución teórica verificada con fixtures unitarios, sin pruebas en vivo con el plugin instalado.
 
+### P2 - Aislamiento por proveedor (implementado)
+
+`fallback_scope`: `all` (defecto), `provider` (solo modelos del mismo proveedor) o `model` (sin cambio de modelo, el error se propaga). Se aplica antes de planificar, también en el salto preventivo. Pensado para proyectos privados que no deben salir a la nube ante un fallo.
+
 ## No-goals del fork
 
 - No rotar API keys.

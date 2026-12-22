@@ -20,7 +20,11 @@ import {
 	snapshotFallbackState,
 	restoreFallbackState,
 } from "./fallback-state"
-import { getFallbackModelsForSession, preferLargeContextModels } from "./config-reader"
+import {
+	applyFallbackScope,
+	getFallbackModelsForSession,
+	preferLargeContextModels,
+} from "./config-reader"
 import { logInfo, logError } from "./logger"
 
 export function hasVisibleAssistantResponse(
@@ -623,11 +627,16 @@ export function createMessageUpdateHandler(deps: HookDeps, helpers: AutoRetryHel
 					config.large_context_models,
 					decision.errorClass,
 				)
+				const scopedChain = applyFallbackScope(
+					chainForError,
+					state.currentModel,
+					config.fallback_scope,
+				)
 				setCooldownOverride(state, state.currentModel, decision.retryAfterSeconds)
 				const plan = planFallback(
 					sessionID,
 					state,
-					chainForError,
+					scopedChain,
 					config,
 				)
 

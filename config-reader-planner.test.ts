@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
+	applyFallbackScope,
 	getFallbackModelsForSession,
 	preferLargeContextModels,
 	readPlannerModels,
@@ -42,6 +43,20 @@ describe("config-reader", () => {
 		const plan = join(dir, "fallback-plan.json")
 		writeFileSync(plan, "{no json")
 		expect(readPlannerModels(plan)).toEqual([])
+	})
+
+	test("fallback_scope provider no sale del proveedor", () => {
+		const chain = ["local/small", "groq/qwen", "local/big"]
+		expect(applyFallbackScope(chain, "local/actual", "provider")).toEqual(["local/small", "local/big"])
+	})
+
+	test("fallback_scope model no cambia de modelo", () => {
+		expect(applyFallbackScope(["a/b"], "a/actual", "model")).toEqual([])
+	})
+
+	test("fallback_scope all no filtra", () => {
+		const chain = ["local/small", "groq/qwen"]
+		expect(applyFallbackScope(chain, "local/actual", "all")).toEqual(chain)
 	})
 
 	test("context overflow antepone modelos de contexto grande", () => {

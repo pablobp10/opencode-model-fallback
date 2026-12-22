@@ -16,6 +16,7 @@ import {
 	restoreFallbackState,
 } from "./fallback-state"
 import {
+	applyFallbackScope,
 	getFallbackModelsForSession,
 	preferLargeContextModels,
 	resolveAgentForSession,
@@ -659,8 +660,13 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 				config.large_context_models,
 				decision.errorClass
 			)
+			const scopedChain = applyFallbackScope(
+				chainForError,
+				state.currentModel,
+				config.fallback_scope
+			)
 			setCooldownOverride(state, state.currentModel, decision.retryAfterSeconds)
-			const plan = planFallback(sessionID, state, chainForError, config)
+			const plan = planFallback(sessionID, state, scopedChain, config)
 
 			if (plan.success) {
 				if (config.notify_on_fallback) {

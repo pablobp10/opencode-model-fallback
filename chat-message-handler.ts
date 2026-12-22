@@ -6,7 +6,7 @@ import {
 	isModelInCooldown,
 	recoverToOriginal,
 } from "./fallback-state"
-import { getFallbackModelsForSession } from "./config-reader"
+import { applyFallbackScope, getFallbackModelsForSession } from "./config-reader"
 import { logInfo, logError } from "./logger"
 
 export function createChatMessageHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
@@ -170,7 +170,12 @@ export function createChatMessageHandler(deps: HookDeps, helpers: AutoRetryHelpe
 				deps.agentConfigs,
 				deps.globalFallbackModels
 			)
-			const next = findNextAvailableFallback(state, fallbackModels, config.cooldown_seconds)
+			const scopedModels = applyFallbackScope(
+				fallbackModels,
+				state.currentModel,
+				config.fallback_scope
+			)
+			const next = findNextAvailableFallback(state, scopedModels, config.cooldown_seconds)
 			if (next) {
 				logInfo("Preemptive skip: current model in cooldown", {
 					sessionID,

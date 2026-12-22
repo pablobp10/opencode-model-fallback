@@ -138,6 +138,23 @@ function withPlannerModels(models: string[]): string[] {
 	return [...new Set([...planned, ...models])]
 }
 
+/**
+ * Limita el salto entre modelos:
+ * - `all`: sin límite.
+ * - `provider`: solo modelos del mismo proveedor que el actual.
+ * - `model`: ninguno (se mantiene el modelo y se propaga el error).
+ */
+export function applyFallbackScope(
+	chain: string[],
+	currentModel: string,
+	scope: "all" | "provider" | "model" = "all"
+): string[] {
+	if (scope === "all") return chain
+	if (scope === "model") return []
+	const provider = currentModel.split("/")[0]
+	return chain.filter((model) => model.split("/")[0] === provider)
+}
+
 /** Antepone modelos de contexto grande cuando el error es de contexto. */
 export function preferLargeContextModels(
 	chain: string[],
