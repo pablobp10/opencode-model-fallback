@@ -46,6 +46,9 @@
     "url": "https://github.com/pablobp10/opencode-model-fallback/issues"
   },
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "@opencode-ai/plugin": ">=1.1.0"
   },
