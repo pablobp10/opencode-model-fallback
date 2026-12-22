@@ -19,6 +19,7 @@ describe("classifyErrorClass", () => {
 		["servidor 503", { statusCode: 503, message: "service unavailable" }, "server"],
 		["rate limit", { statusCode: 429, message: "too many requests" }, "rateLimit"],
 		["cuota", { message: "quota exceeded" }, "quota"],
+		["contexto", { message: "maximum context length exceeded" }, "contextOverflow"],
 		["modelo", { message: "model is not available" }, "modelUnavailable"],
 		["auth", { statusCode: 401, message: "unauthorized" }, "auth"],
 	]
@@ -41,6 +42,12 @@ describe("decideErrorAction", () => {
 
 	test("modelo no disponible pasa al siguiente", () => {
 		expect(decideErrorAction({ message: "model not found" }).action).toBe("next_model")
+	})
+
+	test("desbordamiento de contexto pasa al siguiente", () => {
+		expect(decideErrorAction({ message: "prompt is too long: context window exceeded" }).action).toBe(
+			"next_model",
+		)
 	})
 
 	test("la política del usuario manda", () => {

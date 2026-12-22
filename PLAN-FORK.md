@@ -39,7 +39,7 @@ Implementación: clasificar en `error-classifier.ts` (clase + status + mensaje +
 
 Si el proveedor envía `Retry-After` o `retry-after-ms`, el cooldown del modelo debe ser al menos ese valor (`fallback-state.ts`).
 
-### P1 - Desbordamiento de contexto
+### P1 - Desbordamiento de contexto (implementado)
 
 Detectar errores de contexto/longitud y cambiar a un modelo de contexto grande declarado, para volver al original al terminar. Nuevo campo:
 
@@ -47,26 +47,26 @@ Detectar errores de contexto/longitud y cambiar a un modelo de contexto grande d
 "large_context_models": ["google/gemini-4-hydrogen"]
 ```
 
-### P1 - Cadena desde el planner
+### P1 - Cadena desde el planner (implementado)
 
 Leer `~/.local/state/opencode/fallback-plan.json` (solo lectura, generado por `opencode-fallback-planner`) cuando `use_planner: true`. Si no existe, usar `fallback_models` como hasta ahora. El motor nunca escribe el plan.
 
-### P1 - Comando `/fallback-status`
+### P1 - Comando `/fallback-status` (implementado)
 
 Exponer el snapshot de estado: modelo actual, cadena y posición, cooldown restante, intentos, último error y salud por modelo. Reutiliza `snapshotFallbackState`.
 
-### P2 - Saltar modelos en cooldown antes de enviar
+### P2 - Saltar modelos en cooldown antes de enviar (implementado)
 
 Auditar `chat-message-handler.ts`: ya hay lógica de recuperación al modelo original; añadir selección preventiva del primer modelo sano si el primario está en cooldown.
 
-### P2 - Logs redactados y comodín de agente
+### P2 - Logs redactados y comodín de agente (implementado)
 
 - Redactar el texto libre del proveedor antes de loguear.
 - Soportar `"*"` como cadena por defecto de cualquier agente, además de la cadena global.
 
-### P2 - Auditoría de idempotencia
+### P2 - Auditoría de idempotencia (auditado)
 
-Revisar `message-replay.ts`: el replay no debe duplicar tool calls ya ejecutadas. Si falta, añadir deduplicación por ID de llamada. Es el mayor riesgo de daño real de un fallback.
+`message-replay.ts` solo filtra y degrada partes; el replay real (`auto-retry.ts`) reenvía el último mensaje no-asistente, no los resultados de herramientas ya ejecutados. No se reejecutan tool results desde este plugin. Riesgo residual: que el modelo reemita una tool call con el mismo efecto; queda pendiente verificar la deduplicación por `callID` del host antes de considerarlo cerrado.
 
 ## No-goals del fork
 

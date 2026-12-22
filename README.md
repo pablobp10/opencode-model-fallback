@@ -141,6 +141,12 @@ Create `.opencode/opencode-fallback.jsonc` in your project (or `~/.config/openco
   "max_fallback_attempts": 10,
   // Seconds a failed model stays in cooldown. Default: 60
   "cooldown_seconds": 60,
+  // Modelos de contexto grande que se anteponen si el error es de contexto
+  "large_context_models": [],
+  // Usa la cadena ordenada de opencode-fallback-planner (solo lectura)
+  "use_planner": false,
+  // Ruta de fallback-plan.json. Vacío = XDG state de OpenCode
+  "planner_path": "",
   // Seconds to wait for first token before aborting. 0 = disabled. Default: 30
   "timeout_seconds": 30,
   // Show toast when switching models. Default: true
@@ -231,7 +237,7 @@ Primary model fails (rate limit / quota / timeout / server error)
 | Model not found | "model not found", "model not supported", "model is not available" |
 | Missing API key | API key not configured for the provider |
 
-`Retry-After` / `retry-after-ms` del proveedor se respeta al calcular el cooldown del modelo que falló.
+`Retry-After` / `retry-after-ms` del proveedor se respeta al calcular el cooldown del modelo que falló. El comando `/fallback-status` muestra modelo actual, intentos y cooldowns de la sesión.
 
 ---
 

@@ -22,6 +22,16 @@ const NETWORK_PATTERNS = [
 	/tls handshake/i,
 ]
 
+const CONTEXT_OVERFLOW_PATTERNS = [
+	/context (?:window|length|limit)/i,
+	/maximum context/i,
+	/too many tokens/i,
+	/prompt is too long/i,
+	/input is too long/i,
+	/exceeds? (?:the )?(?:maximum|context|token)/i,
+	/token limit/i,
+]
+
 const QUOTA_PATTERNS = [
 	/quota/i,
 	/usage\s+limit/i,
@@ -52,6 +62,7 @@ export function classifyErrorClass(error: unknown, retryOnErrors?: number[]): Er
 		return "modelUnavailable"
 	}
 
+	if (CONTEXT_OVERFLOW_PATTERNS.some((pattern) => pattern.test(message))) return "contextOverflow"
 	if (QUOTA_PATTERNS.some((pattern) => pattern.test(message))) return "quota"
 	if (statusCode === 429 || RATE_LIMIT_PATTERNS.some((pattern) => pattern.test(message))) {
 		return "rateLimit"

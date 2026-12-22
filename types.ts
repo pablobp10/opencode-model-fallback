@@ -5,6 +5,7 @@ export type ErrorClass =
 	| "rateLimit"
 	| "quota"
 	| "modelUnavailable"
+	| "contextOverflow"
 	| "auth"
 	| "unknown"
 
@@ -24,6 +25,12 @@ export interface FallbackPluginConfig {
 	retryable_error_patterns?: string[]
 	max_fallback_attempts?: number
 	cooldown_seconds?: number
+	/** Modelos de contexto grande que se anteponen cuando el error es de contexto. */
+	large_context_models?: string[]
+	/** Usa la cadena generada por opencode-fallback-planner (solo lectura). */
+	use_planner?: boolean
+	/** Ruta de fallback-plan.json. Vacío = XDG state de OpenCode. */
+	planner_path?: string
 	/** Time-to-first-token timeout in seconds.  If the fallback model does not
 	 *  produce its first token within this window, it is aborted and the next
 	 *  fallback is tried.  Once streaming begins the timeout is cancelled.

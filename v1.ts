@@ -10,7 +10,8 @@ import { createAutoRetryHelpers } from "./auto-retry"
 import { createEventHandler } from "./event-handler"
 import { createMessageUpdateHandler } from "./message-update-handler"
 import { createChatMessageHandler } from "./chat-message-handler"
-import { normalizeFallbackModelsField } from "./config-reader"
+import { normalizeFallbackModelsField, setPlannerSettings } from "./config-reader"
+import { isModelInCooldown } from "./fallback-state"
 import { isEmptyTaskResult, extractChildSessionID, waitForChildFallbackResult } from "./subagent-result-sync"
 import { readFileSync, existsSync } from "fs"
 import { join } from "path"
@@ -86,6 +87,18 @@ export function createFallbackRuntime(
 				configOverrides?.cooldown_seconds ??
 				fileConfig.cooldown_seconds ??
 				DEFAULT_CONFIG.cooldown_seconds,
+			large_context_models:
+				configOverrides?.large_context_models ??
+				fileConfig.large_context_models ??
+				DEFAULT_CONFIG.large_context_models,
+			use_planner:
+				configOverrides?.use_planner ??
+				fileConfig.use_planner ??
+				DEFAULT_CONFIG.use_planner,
+			planner_path:
+				configOverrides?.planner_path ??
+				fileConfig.planner_path ??
+				DEFAULT_CONFIG.planner_path,
 			timeout_seconds:
 				configOverrides?.timeout_seconds ??
 				fileConfig.timeout_seconds ??
@@ -107,6 +120,11 @@ export function createFallbackRuntime(
 				fileConfig.reconnect_strategy ??
 				DEFAULT_CONFIG.reconnect_strategy,
 		}
+
+		setPlannerSettings({
+			enabled: mergedConfig.use_planner,
+			path: mergedConfig.planner_path,
+		})
 
 		return mergedConfig
 	}
@@ -258,6 +276,22 @@ export function createFallbackRuntime(
 	return {
 		hooks,
 		getConfig,
+		getStatus: (sessionID: string): string => {
+			const state = deps.sessionStates.get(sessionID)
+			if (!state) return "No hay estado de fallback para esta sesión."
+			const cfg = getConfig()
+			const cooldowns = [...state.failedModels.keys()].filter((model) =>
+				isModelInCooldown(model, state, cfg.cooldown_seconds)
+			)
+			return [
+				`Modelo actual: ${state.currentModel}`,
+				`Modelo original: ${state.originalModel}`,
+				`Índice de fallback: ${state.fallbackIndex}`,
+				`Intentos: ${state.attemptCount}/${cfg.max_fallback_attempts}`,
+				`Modelos en cooldown: ${cooldowns.length > 0 ? cooldowns.join(", ") : "ninguno"}`,
+				`Pendiente: ${state.pendingFallbackModel ?? "ninguno"}`,
+			].join("\n")
+		},
 		dispose: () => clearInterval(cleanupInterval),
 	}
 }

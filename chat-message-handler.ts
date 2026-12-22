@@ -1,6 +1,12 @@
 import type { HookDeps, ChatMessageInput, ChatMessageOutput } from "./types"
 import type { AutoRetryHelpers } from "./auto-retry"
-import { createFallbackState, recoverToOriginal } from "./fallback-state"
+import {
+	createFallbackState,
+	findNextAvailableFallback,
+	isModelInCooldown,
+	recoverToOriginal,
+} from "./fallback-state"
+import { getFallbackModelsForSession } from "./config-reader"
 import { logInfo, logError } from "./logger"
 
 export function createChatMessageHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
@@ -153,7 +159,29 @@ export function createChatMessageHandler(deps: HookDeps, helpers: AutoRetryHelpe
 
 		if (state.currentModel === state.originalModel) return
 
-		const activeModel = state.currentModel
+		let activeModel = state.currentModel
+
+		// Selección preventiva: si el modelo actual está en cooldown, usa el
+		// primer candidato sano antes de enviar la petición.
+		if (isModelInCooldown(activeModel, state, config.cooldown_seconds)) {
+			const fallbackModels = getFallbackModelsForSession(
+				sessionID,
+				input.agent,
+				deps.agentConfigs,
+				deps.globalFallbackModels
+			)
+			const next = findNextAvailableFallback(state, fallbackModels, config.cooldown_seconds)
+			if (next) {
+				logInfo("Preemptive skip: current model in cooldown", {
+					sessionID,
+					from: activeModel,
+					to: next,
+				})
+				state.currentModel = next
+				state.fallbackIndex = fallbackModels.indexOf(next)
+				activeModel = next
+			}
+		}
 
 		logInfo("Applying fallback model override", {
 			sessionID,

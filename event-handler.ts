@@ -15,7 +15,11 @@ import {
 	snapshotFallbackState,
 	restoreFallbackState,
 } from "./fallback-state"
-import { getFallbackModelsForSession, resolveAgentForSession } from "./config-reader"
+import {
+	getFallbackModelsForSession,
+	preferLargeContextModels,
+	resolveAgentForSession,
+} from "./config-reader"
 
 export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 	const {
@@ -650,8 +654,13 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 				sessionLastAccess.set(sessionID, Date.now())
 			}
 
+			const chainForError = preferLargeContextModels(
+				fallbackModels,
+				config.large_context_models,
+				decision.errorClass
+			)
 			setCooldownOverride(state, state.currentModel, decision.retryAfterSeconds)
-			const plan = planFallback(sessionID, state, fallbackModels, config)
+			const plan = planFallback(sessionID, state, chainForError, config)
 
 			if (plan.success) {
 				if (config.notify_on_fallback) {

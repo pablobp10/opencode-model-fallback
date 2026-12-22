@@ -11,6 +11,7 @@ export const DEFAULT_ERROR_POLICY: ErrorPolicy = {
 	rateLimit: "next_model",
 	quota: "next_model",
 	modelUnavailable: "next_model",
+	contextOverflow: "next_model",
 	auth: "next_model",
 	unknown: "retry_same",
 }
@@ -22,6 +23,9 @@ export const DEFAULT_CONFIG: Required<FallbackPluginConfig> = {
 	retryable_error_patterns: [],
 	max_fallback_attempts: 10,
 	cooldown_seconds: 60,
+	large_context_models: [],
+	use_planner: false,
+	planner_path: "",
 	timeout_seconds: 30,
 	notify_on_fallback: true,
 	fallback_models: [],

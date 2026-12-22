@@ -5,6 +5,10 @@
  * (passed via the plugin config hook), NOT from oh-my-opencode.jsonc.
  */
 
+import { readFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
+
 type AgentRecord = Record<string, unknown>
 
 const SESSION_ID_NOISE_WORDS = new Set(["ses", "work", "task", "session"])
@@ -30,7 +34,8 @@ export function readFallbackModels(
 ): string[] {
 	if (!agents) return []
 
-	const agentConfig = agents[agentName]
+	// Comodín: cualquier agente sin entrada propia hereda la cadena de "*".
+	const agentConfig = agents[agentName] ?? agents["*"]
 	if (!isRecord(agentConfig)) return []
 
 	return normalizeFallbackModelsField(agentConfig.fallback_models)
@@ -86,15 +91,61 @@ export function getFallbackModelsForSession(
 					models.unshift(primaryModel)
 				}
 			}
-			return models
+			return withPlannerModels(models)
 		}
 	}
 
 	// Tier 2: Global fallback_models from plugin config
 	if (globalFallbackModels && globalFallbackModels.length > 0) {
-		return globalFallbackModels
+		return withPlannerModels(globalFallbackModels)
 	}
 
-	// Tier 3: No fallback
-	return []
+	// Tier 3: solo el plan del planner, si existe
+	return withPlannerModels([])
+}
+
+/** Ruta por defecto del plan del planner. */
+export function defaultPlannerPath(): string {
+	const stateHome = process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state")
+	return join(stateHome, "opencode", "fallback-plan.json")
+}
+
+/** Lee la cadena ordenada del planner. Solo lectura; nunca la escribe. */
+export function readPlannerModels(path?: string): string[] {
+	try {
+		const parsed = JSON.parse(
+			readFileSync(path && path.length > 0 ? path : defaultPlannerPath(), "utf8")
+		) as { entries?: Array<{ id?: unknown }> }
+		const entries = Array.isArray(parsed.entries) ? parsed.entries : []
+		return entries
+			.map((entry) => (typeof entry?.id === "string" ? entry.id : undefined))
+			.filter((id): id is string => Boolean(id))
+	} catch {
+		return []
+	}
+}
+
+let plannerSettings: { enabled?: boolean; path?: string } = { enabled: false }
+
+/** El motor lo llama al resolver su configuración; el planner nunca escribe aquí. */
+export function setPlannerSettings(settings: { enabled?: boolean; path?: string }): void {
+	plannerSettings = settings
+}
+
+function withPlannerModels(models: string[]): string[] {
+	const planned = plannerSettings.enabled ? readPlannerModels(plannerSettings.path) : []
+	if (planned.length === 0) return models
+	return [...new Set([...planned, ...models])]
+}
+
+/** Antepone modelos de contexto grande cuando el error es de contexto. */
+export function preferLargeContextModels(
+	chain: string[],
+	largeContextModels: string[] | undefined,
+	errorClass: string
+): string[] {
+	if (errorClass !== "contextOverflow" || !largeContextModels || largeContextModels.length === 0) {
+		return chain
+	}
+	return [...new Set([...largeContextModels, ...chain])]
 }

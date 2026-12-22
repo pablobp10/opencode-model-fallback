@@ -156,7 +156,7 @@ function createV2Adapter(ctx: Plugin.Context, resume: ReturnType<typeof createRe
 async function setupV2(ctx: Plugin.Context) {
 	const resume = createResume(ctx)
 	const adapter = createV2Adapter(ctx, resume)
-	const { hooks, getConfig, dispose } = createFallbackRuntime(adapter, ctx.options as Partial<FallbackPluginConfig>)
+	const { hooks, getConfig, getStatus, dispose } = createFallbackRuntime(adapter, ctx.options as Partial<FallbackPluginConfig>)
 	let agents: Record<string, unknown> = {}
 	const reconnect = createReconnect(ctx, getConfig(), () => agents, resume)
 
@@ -207,6 +207,24 @@ async function setupV2(ctx: Plugin.Context) {
 			name: "reconnect-stop",
 			description: "Stop automatic reconnect for this session",
 			execute: async ({ sessionID }) => reconnect.cancel(sessionID),
+		})
+		editor.add({
+			name: "fallback-status",
+			description: "Show fallback state, cooldowns and attempts for this session",
+			execute: async ({ sessionID }) => {
+				const status = getStatus(sessionID)
+				logInfo("Fallback status", { sessionID, status })
+				await (ctx as any).client?.tui
+					?.showToast({
+						body: {
+							title: "Fallback status",
+							message: status,
+							variant: "info",
+							duration: 8000,
+						},
+					})
+					?.catch?.(() => {})
+			},
 		})
 	})
 
