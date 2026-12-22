@@ -1,7 +1,7 @@
 {
-  "name": "opencode-runtime-fallback",
+  "name": "@pablobp10/opencode-model-fallback",
   "version": "1.0.4",
-  "description": "Automatic model fallback plugin for OpenCode. Switches to backup models when API errors occur.",
+  "description": "Model fallback engine for OpenCode. Fork of VastFuture/opencode-model-fallback.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -36,14 +36,14 @@
     "quota",
     "auto-retry"
   ],
-  "author": "youngbinkim0 (original), VastFuture (maintained)",
+  "author": "pablobp10 (fork), youngbinkim0 (original), VastFuture (upstream maintainer)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/VastFuture/opencode-model-fallback.git"
+    "url": "https://github.com/pablobp10/opencode-model-fallback.git"
   },
-  "homepage": "https://github.com/VastFuture/opencode-model-fallback#readme",
+  "homepage": "https://github.com/pablobp10/opencode-model-fallback#readme",
   "bugs": {
-    "url": "https://github.com/VastFuture/opencode-model-fallback/issues"
+    "url": "https://github.com/pablobp10/opencode-model-fallback/issues"
   },
   "license": "MIT",
   "peerDependencies": {

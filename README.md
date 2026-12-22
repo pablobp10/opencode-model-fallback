@@ -1,5 +1,9 @@
 # opencode-model-fallback
 
+> Fork personal de [VastFuture/opencode-model-fallback](https://github.com/VastFuture/opencode-model-fallback)
+> (que a su vez parte de youngbinkim0). Se mantiene la licencia MIT y la autoría original.
+> Los cambios planificados están en [PLAN-FORK.md](PLAN-FORK.md).
+
 > Native OpenCode V2 plugin with a separate `./v1` compatibility export.
 
 [![Release](https://img.shields.io/github/v/release/VastFuture/opencode-model-fallback)](https://github.com/VastFuture/opencode-model-fallback/releases/latest)
