@@ -26,6 +26,7 @@ export const DEFAULT_CONFIG: Required<FallbackPluginConfig> = {
 	large_context_models: [],
 	use_planner: false,
 	planner_path: "",
+	replay_guard: "block",
 	timeout_seconds: 30,
 	notify_on_fallback: true,
 	fallback_models: [],

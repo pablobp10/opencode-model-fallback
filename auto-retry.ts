@@ -2,7 +2,7 @@ import type { HookDeps, MessagePart, FallbackPlan } from "./types"
 import { logInfo, logError } from "./logger"
 import { getFallbackModelsForSession, resolveAgentForSession } from "./config-reader"
 import { prepareFallback, planFallback, commitFallback, createFallbackState } from "./fallback-state"
-import { replayWithDegradation } from "./message-replay"
+import { guardReplay, replayWithDegradation } from "./message-replay"
 
 const SESSION_TTL_MS = 30 * 60 * 1000
 
@@ -636,7 +636,27 @@ export function createAutoRetryHelpers(deps: HookDeps) {
 					payload: summarizeParts(allParts),
 				})
 
-				if (allParts.length > 0) {
+				// Guard de idempotencia: si el turno fallido ya ejecutó herramientas,
+				// el replay podría repetir sus efectos.
+				const guard = guardReplay(allParts, msgs, config.replay_guard ?? "block")
+				if (!guard.allowed) {
+					logError("Replay blocked: failed turn already executed tool calls", {
+						sessionID,
+						source,
+						toolCalls: guard.toolCalls,
+					})
+					return false
+				}
+				if (guard.toolCalls.length > 0) {
+					logInfo("Replay annotated with already-executed tool calls", {
+						sessionID,
+						source,
+						toolCalls: guard.toolCalls,
+					})
+				}
+
+				const replayParts = guard.parts
+				if (replayParts.length > 0) {
 					// Build the send function that calls promptAsync
 					const sendFn = async (parts: MessagePart[]): Promise<void> => {
 						logInfo(`Dispatching fallback replay (${source})`, {
@@ -661,7 +681,7 @@ export function createAutoRetryHelpers(deps: HookDeps) {
 						})
 					}
 
-					const replayResult = await replayWithDegradation(allParts, sendFn)
+					const replayResult = await replayWithDegradation(replayParts, sendFn)
 
 					if (replayResult.success) {
 						// Commit the fallback plan to state NOW — after the API call

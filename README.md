@@ -147,6 +147,8 @@ Create `.opencode/opencode-fallback.jsonc` in your project (or `~/.config/openco
   "use_planner": false,
   // Ruta de fallback-plan.json. Vacío = XDG state de OpenCode
   "planner_path": "",
+  // Si el turno fallido ya ejecutó herramientas: block | annotate | off
+  "replay_guard": "block",
   // Seconds to wait for first token before aborting. 0 = disabled. Default: 30
   "timeout_seconds": 30,
   // Show toast when switching models. Default: true
@@ -238,6 +240,8 @@ Primary model fails (rate limit / quota / timeout / server error)
 | Missing API key | API key not configured for the provider |
 
 `Retry-After` / `retry-after-ms` del proveedor se respeta al calcular el cooldown del modelo que falló. El comando `/fallback-status` muestra modelo actual, intentos y cooldowns de la sesión.
+
+`replay_guard` evita duplicar efectos: si el turno que falló ya ejecutó herramientas, `block` no reenvía el prompt, `annotate` lo reenvía con una nota que lista las llamadas ya ejecutadas y `off` mantiene el comportamiento anterior.
 
 ---
 

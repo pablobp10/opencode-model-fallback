@@ -64,9 +64,15 @@ Auditar `chat-message-handler.ts`: ya hay lógica de recuperación al modelo ori
 - Redactar el texto libre del proveedor antes de loguear.
 - Soportar `"*"` como cadena por defecto de cualquier agente, además de la cadena global.
 
-### P2 - Auditoría de idempotencia (auditado)
+### P2 - Idempotencia del replay (implementado)
 
-`message-replay.ts` solo filtra y degrada partes; el replay real (`auto-retry.ts`) reenvía el último mensaje no-asistente, no los resultados de herramientas ya ejecutados. No se reejecutan tool results desde este plugin. Riesgo residual: que el modelo reemita una tool call con el mismo efecto; queda pendiente verificar la deduplicación por `callID` del host antes de considerarlo cerrado.
+`collectExecutedToolCalls` detecta las herramientas ejecutadas después del último mensaje de usuario y `guardReplay` aplica `replay_guard`:
+
+- `block` (defecto): no replaya si hubo tool calls.
+- `annotate`: replaya añadiendo al prompt la lista de llamadas ya ejecutadas para que el modelo no las repita.
+- `off`: comportamiento anterior.
+
+Es una solución teórica verificada con fixtures unitarios, sin pruebas en vivo con el plugin instalado.
 
 ## No-goals del fork
 

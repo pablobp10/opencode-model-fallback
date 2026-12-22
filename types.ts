@@ -31,6 +31,10 @@ export interface FallbackPluginConfig {
 	use_planner?: boolean
 	/** Ruta de fallback-plan.json. Vacío = XDG state de OpenCode. */
 	planner_path?: string
+	/** Qué hacer si el turno fallido ya ejecutó herramientas antes del replay.
+	 *  `block` (defecto) no replaya, `annotate` añade una nota al prompt,
+	 *  `off` conserva el comportamiento anterior. */
+	replay_guard?: "off" | "block" | "annotate"
 	/** Time-to-first-token timeout in seconds.  If the fallback model does not
 	 *  produce its first token within this window, it is aborted and the next
 	 *  fallback is tried.  Once streaming begins the timeout is cancelled.

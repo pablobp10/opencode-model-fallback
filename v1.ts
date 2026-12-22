@@ -99,6 +99,10 @@ export function createFallbackRuntime(
 				configOverrides?.planner_path ??
 				fileConfig.planner_path ??
 				DEFAULT_CONFIG.planner_path,
+			replay_guard:
+				configOverrides?.replay_guard ??
+				fileConfig.replay_guard ??
+				DEFAULT_CONFIG.replay_guard,
 			timeout_seconds:
 				configOverrides?.timeout_seconds ??
 				fileConfig.timeout_seconds ??
