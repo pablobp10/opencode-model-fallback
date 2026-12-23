@@ -1,6 +1,6 @@
 import type { HookDeps, MessagePart, FallbackPlan } from "./types"
 import { logInfo, logError } from "./logger"
-import { getFallbackModelsForSession, resolveAgentForSession } from "./config-reader"
+import { applyFallbackScope, getFallbackModelsForSession, resolveAgentForSession } from "./config-reader"
 import { prepareFallback, planFallback, commitFallback, createFallbackState } from "./fallback-state"
 import { guardReplay, replayWithDegradation } from "./message-replay"
 
@@ -166,7 +166,12 @@ export function createAutoRetryHelpers(deps: HookDeps) {
 			// Timeout callback manages its own lock lifecycle
 			sessionRetryInFlight.add(sessionID)
 			try {
-				const plan = planFallback(sessionID, state, fallbackModels, config)
+				const scopedFallbacks = applyFallbackScope(
+					fallbackModels,
+					state.currentModel,
+					config.fallback_scope
+				)
+				const plan = planFallback(sessionID, state, scopedFallbacks, config)
 				if (plan.success) {
 					await autoRetryWithFallback(
 						sessionID,

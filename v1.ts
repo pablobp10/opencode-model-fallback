@@ -59,7 +59,9 @@ export function createFallbackRuntime(
 	let agentConfigs: Record<string, unknown> | undefined
 	const fileConfig: Partial<FallbackPluginConfig> = loadPluginConfig(ctx.directory)
 	let mergedConfig: Required<FallbackPluginConfig> | undefined
-	const globalFallbackModels = normalizeFallbackModelsField(fileConfig.fallback_models)
+	const globalFallbackModels = normalizeFallbackModelsField(
+		configOverrides?.fallback_models ?? fileConfig.fallback_models
+	)
 
 	const getConfig = (): Required<FallbackPluginConfig> => {
 		mergedConfig ??= {
@@ -136,6 +138,9 @@ export function createFallbackRuntime(
 
 		return mergedConfig
 	}
+
+	// Inicializa plannerSettings al arrancar, antes de recibir eventos.
+	getConfig()
 
 	const deps: HookDeps = {
 		ctx,

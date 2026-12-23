@@ -229,7 +229,12 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 							return
 						}
 
-						const plan = planFallback(sessionID, state, fallbackModels, config)
+						const scopedFallbacks = applyFallbackScope(
+							fallbackModels,
+							state.currentModel,
+							config.fallback_scope
+						)
+						const plan = planFallback(sessionID, state, scopedFallbacks, config)
 						if (plan.success) {
 							await helpers.autoRetryWithFallback(
 								sessionID,
@@ -763,7 +768,12 @@ export function createEventHandler(deps: HookDeps, helpers: AutoRetryHelpers) {
 		sessionAwaitingFallbackResult.delete(sessionID)
 		helpers.clearSessionFallbackTimeout(sessionID)
 
-		const plan = planFallback(sessionID, state, fallbackModels, config)
+		const scopedFallbacks = applyFallbackScope(
+			fallbackModels,
+			state.currentModel,
+			config.fallback_scope
+		)
+		const plan = planFallback(sessionID, state, scopedFallbacks, config)
 
 		if (plan.success) {
 			if (config.notify_on_fallback) {

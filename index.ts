@@ -214,16 +214,15 @@ async function setupV2(ctx: Plugin.Context) {
 			execute: async ({ sessionID }) => {
 				const status = getStatus(sessionID)
 				logInfo("Fallback status", { sessionID, status })
-				await (ctx as any).client?.tui
-					?.showToast({
-						body: {
-							title: "Fallback status",
-							message: status,
-							variant: "info",
-							duration: 8000,
-						},
+				await ctx.session
+					.synthetic({
+						sessionID,
+						text: status,
+						description: "Fallback status",
+						delivery: "queue",
+						resume: false,
 					})
-					?.catch?.(() => {})
+					.catch(() => {})
 			},
 		})
 	})
@@ -250,7 +249,28 @@ async function setupV2(ctx: Plugin.Context) {
 			for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
 				if (controller.signal.aborted) break
 				if (reconnect.handleEvent(event)) continue
-				await hooks.event?.({ event: normalizeV2Event(event as any) })
+				const normalized = normalizeV2Event(event as any)
+				// En OpenCode V2 `session.execution.failed` no incluye `model`;
+				// lo consultamos en la sesión para que `fallback_scope` y `originalModel`
+				// usen siempre el modelo real que falló.
+				if (
+					normalized.type === "session.error" &&
+					normalized.properties &&
+					!(normalized.properties as Record<string, unknown>).model
+				) {
+					const props = normalized.properties as Record<string, unknown>
+					const sessionID = props.sessionID as Parameters<Plugin.Context["session"]["get"]>[0]["sessionID"] | undefined
+					if (sessionID) {
+						const session = await ctx.session.get({ sessionID }).catch(() => undefined)
+						if (session?.model) {
+							props.model = `${session.model.providerID}/${session.model.id}`
+						}
+						if (!props.agent && session?.agent) {
+							props.agent = session.agent
+						}
+					}
+				}
+				await hooks.event?.({ event: normalized })
 			}
 		} catch (error) {
 			if (!controller.signal.aborted) logInfo("V2 event subscription failed", { error: String(error) })
